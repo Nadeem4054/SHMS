@@ -1,0 +1,57 @@
+{
+  "family": "shms-backend",
+  "requiresCompatibilities": [
+    "FARGATE"
+  ],
+  "networkMode": "awsvpc",
+  "cpu": "256",
+  "memory": "512",
+  "executionRoleArn": "arn:aws:iam::868335352827:role/ecsTaskExecutionRole",
+  "containerDefinitions": [
+    {
+      "name": "backend",
+      "image": "868335352827.dkr.ecr.ap-southeast-2.amazonaws.com/shms-backend:latest",
+      "essential": true,
+      "portMappings": [
+        {
+          "containerPort": 5000,
+          "protocol": "tcp"
+        }
+      ],
+      "secrets": [
+        {
+          "name": "PORT",
+          "valueFrom": "arn:aws:secretsmanager:ap-southeast-2:868335352827:secret:shms/backend-gjEmh0:PORT::"
+        },
+        {
+          "name": "MONGO_URI",
+          "valueFrom": "arn:aws:secretsmanager:ap-southeast-2:868335352827:secret:shms/backend-gjEmh0:MONGO_URI::"
+        },
+        {
+          "name": "JWT_SECRET",
+          "valueFrom": "arn:aws:secretsmanager:ap-southeast-2:868335352827:secret:shms/backend-gjEmh0:JWT_SECRET::"
+        },
+        {
+          "name": "EMAIL_USER",
+          "valueFrom": "arn:aws:secretsmanager:ap-southeast-2:868335352827:secret:shms/backend-gjEmh0:EMAIL_USER::"
+        },
+        {
+          "name": "EMAIL_PASS",
+          "valueFrom": "arn:aws:secretsmanager:ap-southeast-2:868335352827:secret:shms/backend-gjEmh0:EMAIL_PASS::"
+        },
+        {
+          "name": "GROQ_API_KEY",
+          "valueFrom": "arn:aws:secretsmanager:ap-southeast-2:868335352827:secret:shms/backend-gjEmh0:GROQ_API_KEY::"
+        }
+      ],
+      "logConfiguration": {
+        "logDriver": "awslogs",
+        "options": {
+          "awslogs-group": "/ecs/shms-backend",
+          "awslogs-region": "ap-southeast-2",
+          "awslogs-stream-prefix": "ecs"
+        }
+      }
+    }
+  ]
+}
