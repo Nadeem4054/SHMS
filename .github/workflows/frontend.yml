@@ -1,4 +1,4 @@
-name: Frontend CI and Push to ECR
+name: Frontend CI/CD to ECS
 on:
   push:
     branches: [main]
@@ -20,7 +20,7 @@ jobs:
           node-version: 22
       - run: npm ci
       - run: npm run build
-  push:
+  deploy:
     needs: ci
     runs-on: ubuntu-latest
     steps:
@@ -34,3 +34,7 @@ jobs:
       - run: |
           docker build -t $ECR_URL:${{ github.sha }} -t $ECR_URL:latest ./frontend
           docker push --all-tags $ECR_URL
+      - name: Deploy to ECS
+        run: |
+          aws ecs update-service --cluster shms --service shms-frontend-svc --force-new-deployment
+          aws ecs wait services-stable --cluster shms --services shms-frontend-svc
