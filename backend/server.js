@@ -17,7 +17,7 @@ const server = http.createServer(app);
 // Socket.io setup
 const io = socketIo(server, {
   cors: {
-    origin: ["http://localhost:3000", "http://shms-alb-949341212.ap-southeast-2.elb.amazonaws.com"],
+    origin: ["http://localhost:3000", "http://shms-alb-949341212.ap-southeast-2.elb.amazonaws.com", "https://d2thkxo6su502p.cloudfront.net"],
     methods: ["GET", "POST"],
     credentials: true
   }
@@ -44,7 +44,7 @@ io.on('connection', (socket) => {
 // CORS configuration - allow all localhost ports
 app.use(cors({
   origin: function(origin, callback) {
-    if (!origin || origin.startsWith('http://localhost') || origin === 'http://shms-alb-949341212.ap-southeast-2.elb.amazonaws.com') {
+    if (!origin || origin.startsWith('http://localhost') || origin === 'http://shms-alb-949341212.ap-southeast-2.elb.amazonaws.com' || origin === 'https://d2thkxo6su502p.cloudfront.net') {
       callback(null, true);
     } else {
       callback(new Error('Not allowed by CORS'));
