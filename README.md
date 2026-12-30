@@ -1,6 +1,8 @@
 # Smart Hostel Management System
 
-A complete full-stack MERN (MongoDB, Express, React, Node.js) application for managing hostel accommodations with separate portals for Students and Administrators.
+A full-stack MERN (MongoDB, Express, React, Node.js) application for managing hostel accommodations, with separate portals for Students and Administrators. It is containerized with Docker and deployed on AWS using a CI/CD pipeline.
+
+**Live URL:** https://d2thkxo6su502p.cloudfront.net
 
 ## Features
 
@@ -30,66 +32,71 @@ A complete full-stack MERN (MongoDB, Express, React, Node.js) application for ma
 
 ## Technology Stack
 
-### Backend
-- Node.js
-- Express.js
-- MongoDB with Mongoose
-- JWT Authentication
-- bcrypt for password hashing
+**Backend:** Node.js, Express.js, MongoDB with Mongoose, JWT authentication, bcrypt
 
-### Frontend
-- React.js with Vite
-- React Router DOM
-- Tailwind CSS
-- Axios for API calls
-- React Icons
+**Frontend:** React.js with Vite, React Router DOM, Tailwind CSS, Axios, React Icons
+
+**DevOps and Cloud:** Docker, GitHub Actions, Amazon ECR, Amazon ECS, Application Load Balancer, Amazon CloudFront, AWS Secrets Manager
+
+## AWS Architecture
+
+```
+User
+  │ HTTPS
+  ▼
+Amazon CloudFront
+  │ HTTP
+  ▼
+Application Load Balancer (shms-alb)
+  ├── /api/*, /uploads/*, /socket.io/*  ──► Backend (Amazon ECS)
+  └── everything else                   ──► Frontend
+```
+
+Region: `ap-southeast-2` (Sydney)
+
+### CloudFront Behaviors
+
+All behaviors use the ALB as origin and redirect HTTP to HTTPS.
+
+| Path | Cache policy | Origin request policy |
+|------|--------------|-----------------------|
+| `/api/*` | CachingDisabled | AllViewer |
+| `/uploads/*` | CachingDisabled | AllViewer |
+| `/socket.io/*` | CachingDisabled | AllViewer |
+| Default (`*`) | CachingOptimized | None |
+
+## CI/CD Pipeline
+
+The backend is deployed automatically with GitHub Actions when code is pushed:
+
+1. Check out the code
+2. Configure AWS credentials
+3. Log in to Amazon ECR
+4. Build the Docker image and push it to ECR
+5. Download the current ECS task definition
+6. Insert the new image into the task definition
+7. Deploy to Amazon ECS
+
+AWS credentials are used by the workflow and must never be committed to the repository.
 
 ## Project Structure
 
 ```
-hostel/
+SHMS/
+├── .github/workflows/         # CI/CD pipeline
 ├── backend/
-│   ├── config/
-│   │   └── db.js              # Database configuration
-│   ├── controllers/
-│   │   ├── authController.js  # Authentication logic
-│   │   ├── applicationController.js
-│   │   ├── roomController.js
-│   │   └── studentController.js
-│   ├── middleware/
-│   │   └── auth.js            # JWT middleware
-│   ├── models/
-│   │   ├── User.js
-│   │   ├── Room.js
-│   │   └── StudentApplication.js
-│   ├── routes/
-│   │   ├── authRoutes.js
-│   │   ├── applicationRoutes.js
-│   │   ├── roomRoutes.js
-│   │   └── studentRoutes.js
+│   ├── config/db.js           # Database configuration
+│   ├── controllers/           # auth, application, room, student
+│   ├── middleware/auth.js     # JWT middleware
+│   ├── models/                # User, Room, StudentApplication
+│   ├── routes/                # auth, application, room, student
 │   ├── server.js
 │   └── package.json
 ├── frontend/
 │   ├── src/
-│   │   ├── layouts/
-│   │   │   ├── MainLayout.jsx
-│   │   │   ├── AdminLayout.jsx
-│   │   │   └── StudentLayout.jsx
-│   │   ├── pages/
-│   │   │   ├── Landing.jsx
-│   │   │   ├── Login.jsx
-│   │   │   ├── Apply.jsx
-│   │   │   ├── admin/
-│   │   │   │   ├── AdminDashboard.jsx
-│   │   │   │   ├── StudentApplications.jsx
-│   │   │   │   ├── Rooms.jsx
-│   │   │   │   └── ApprovedStudents.jsx
-│   │   │   └── student/
-│   │   │       ├── StudentDashboard.jsx
-│   │   │       ├── MyRoom.jsx
-│   │   │       └── Profile.jsx
-│   │   ├── services/
-│   │   │   └── api.js
+│   │   ├── layouts/           # Main, Admin, Student
+│   │   ├── pages/             # Landing, Login, Apply, admin/, student/
+│   │   ├── services/api.js
 │   │   ├── App.jsx
 │   │   ├── main.jsx
 │   │   └── index.css
@@ -101,7 +108,7 @@ hostel/
 └── README.md
 ```
 
-## Setup Instructions
+## Local Setup
 
 ### Prerequisites
 - Node.js (v14 or higher)
@@ -109,59 +116,49 @@ hostel/
 
 ### 1. Clone the repository
 ```bash
-git clone <repository-url>
-cd hostel
+git clone https://github.com/Nadeem4054/SHMS.git
+cd SHMS
 ```
 
-### 2. Backend Setup
+### 2. Backend
 ```bash
 cd backend
 npm install
 ```
 
-Create a `.env` file in the backend directory:
+Create a `.env` file in the `backend` directory:
 ```env
 PORT=5000
 MONGODB_URI=mongodb://localhost:27017/smart-hostel
 JWT_SECRET=your-secret-key-here
 ```
 
-Start the backend server:
 ```bash
 npm run dev
 ```
 
-The backend will run on http://localhost:5000
+The backend runs on http://localhost:5000
 
-### 3. Frontend Setup
-Open a new terminal:
+### 3. Frontend
+In a new terminal:
 ```bash
 cd frontend
 npm install
-```
-
-Start the frontend development server:
-```bash
 npm run dev
 ```
 
-The frontend will run on http://localhost:3000
+The frontend runs on http://localhost:3000
 
-### 4. Create Initial Admin User
-
-Use the setup endpoint to create the first admin user:
-
+### 4. Create the Initial Admin User
 ```bash
 curl -X POST http://localhost:5000/api/auth/setup-admin \
   -H "Content-Type: application/json" \
   -d '{
     "name": "Admin User",
-    "email": "admin@hostel.com",
-    "password": "admin123"
+    "email": "admin@example.com",
+    "password": "<choose-a-strong-password>"
   }'
 ```
-
-Or use the demo credentials provided in the login page.
 
 ## API Endpoints
 
@@ -189,72 +186,43 @@ Or use the demo credentials provided in the login page.
 
 ## Usage Guide
 
-### For Students
-1. Visit the landing page and click "Apply Now"
-2. Fill out the application form with all required details
-3. Submit the application
-4. Wait for admin approval
-5. Once approved, login to view your assigned room
+### Students
+1. Click "Apply Now" on the landing page
+2. Fill out and submit the application form
+3. Wait for admin approval
+4. Once approved, log in to view your assigned room
 
-### For Administrators
-1. Login with admin credentials
-2. Navigate to "Student Applications" to review pending applications
-3. Click "Approve" to assign a room to approved students
-4. Click "Reject" to reject applications
-5. Navigate to "Rooms" to add or manage hostel rooms
-6. View "Approved Students" to see all approved students and their room assignments
+### Administrators
+1. Log in with admin credentials
+2. Review pending applications under "Student Applications"
+3. Approve (and assign a room) or reject each application
+4. Add or manage rooms under "Rooms"
+5. View assignments under "Approved Students"
 
-## Demo Credentials
-
-**Admin:**
-- Email: admin@hostel.com
-- Password: admin123
-- (Create using the setup-admin endpoint first)
-
-**Student:**
-- Students are created automatically when their application is approved
-
-## Features in Detail
-
-### Application Status Flow
-1. **Pending** - Application submitted, awaiting review
-2. **Approved** - Application approved, room assigned, user account created
+## Application Status Flow
+1. **Pending** - Submitted, awaiting review
+2. **Approved** - Room assigned and user account created
 3. **Rejected** - Application rejected
 
-### Room Management
-- Create rooms with room number, floor, capacity, and hostel block
-- Track occupancy in real-time
-- View available beds in each room
-- Assign rooms to approved students
-
-### Security Features
-- JWT-based authentication
-- Protected routes for admin and student portals
-- Role-based access control
+## Security Features
+- HTTPS between users and CloudFront
+- JWT-based authentication (tokens expire after 30 days)
+- Protected routes and role-based access control
 - Password hashing with bcrypt
-
-## Development Notes
-
-- The backend uses CORS to allow requests from the frontend
-- MongoDB connection string can be configured in the `.env` file
-- JWT tokens expire after 30 days
-- API responses include proper error handling
-- Frontend uses React Context for user state management
 
 ## Troubleshooting
 
-1. **MongoDB Connection Error**
-   - Ensure MongoDB is running locally or use MongoDB Atlas
-   - Check the MONGODB_URI in the `.env` file
-
-2. **CORS Error**
-   - The backend is configured to accept requests from http://localhost:3000
-   - Ensure both backend and frontend are running on correct ports
-
-3. **Login Issues**
-   - Create an admin user first using the setup-admin endpoint
-   - Students can only login after their application is approved
+| Problem | What to check |
+|---------|---------------|
+| MongoDB connection error | MongoDB is running and `MONGODB_URI` is correct |
+| CORS error | The frontend origin is allowed in `backend/server.js` |
+| 502 / 504 on CloudFront | ALB origin protocol is HTTP only; ECS tasks are healthy |
+| 403 / 405 on login | `/api/*` behavior allows all HTTP methods |
+| Old version of the site | Create a CloudFront invalidation for `/*` |
+| Login fails for a student | The application must be approved first |
 
 ## License
 
-This project is created for educational purposes.
+Developed and deployed by **Nadeem** ([@Nadeem4054](https://github.com/Nadeem4054)).
+
+Copyright © 2026 Nadeem. This project is created for educational purposes.
