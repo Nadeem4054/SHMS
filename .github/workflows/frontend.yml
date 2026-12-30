@@ -2,7 +2,7 @@ name: Frontend CI/CD to ECS
 on:
   push:
     branches: [main]
-    paths: ['frontend/**', '.github/workflows/frontend.yml']
+    paths: ['frontend/**', '.github/workflows/frontend.yml', '.aws/frontend-task-def.json']
   workflow_dispatch:
 env:
   AWS_REGION: ap-southeast-2
@@ -34,7 +34,15 @@ jobs:
       - run: |
           docker build -t $ECR_URL:${{ github.sha }} -t $ECR_URL:latest ./frontend
           docker push --all-tags $ECR_URL
-      - name: Deploy to ECS
-        run: |
-          aws ecs update-service --cluster shms --service shms-frontend-svc --force-new-deployment
-          aws ecs wait services-stable --cluster shms --services shms-frontend-svc
+      - id: taskdef
+        uses: aws-actions/amazon-ecs-render-task-definition@v1
+        with:
+          task-definition: .aws/frontend-task-def.json
+          container-name: frontend
+          image: ${{ env.ECR_URL }}:${{ github.sha }}
+      - uses: aws-actions/amazon-ecs-deploy-task-definition@v2
+        with:
+          task-definition: ${{ steps.taskdef.outputs.task-definition }}
+          cluster: shms
+          service: shms-frontend-svc
+          wait-for-service-stability: true
